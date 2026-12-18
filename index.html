@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B6E77">
+<title>CageWise · prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#DCE4E8;display:flex;justify-content:center;align-items:center;-webkit-font-smoothing:antialiased}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+input:focus,textarea:focus,button:focus-visible,label.upload:focus-within{outline:2px solid #0B6E77;outline-offset:1px}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+#app{width:390px;height:844px;max-height:100vh;border-radius:28px;overflow:hidden;box-shadow:0 20px 60px rgba(15,30,46,.25);display:flex;flex-direction:column;background:var(--bg);color:var(--text)}
+@media (max-width:500px){body{display:block;background:var(--bg)}#app{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none}}
+.light{--bg:#F4F7F8;--card:#FFFFFF;--text:#0F1E2E;--text2:#2A3A48;--muted:#4A5A68;--line:#C9D3D8;--line2:#E1E7EA;--soft:#E6F1F2;--accentText:#0B6E77;--header:#0B6E77}
+.dark{--bg:#0D161C;--card:#16222A;--text:#EEF3F5;--text2:#CBD5DB;--muted:#9AA9B3;--line:#3A4B57;--line2:#24323B;--soft:#1E3A40;--accentText:#5CC8D0;--header:#0A3D43}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bar{padding:14px 12px;background:var(--card);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line2)}
+.bar h1{margin:0;font-size:20px;font-weight:700;flex:1}
+.icon-btn{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.foot{background:var(--card);border-top:1px solid var(--line2);padding:12px 20px 18px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.primary{height:56px;border:0;border-radius:14px;background:#0B6E77;color:#fff;font-size:17px;font-weight:700;width:100%}
+.secondary{height:54px;border:2px solid #0B6E77;border-radius:14px;background:var(--card);color:var(--accentText);font-size:16px;font-weight:600;width:100%}
+.row-btn{min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%}
+.card{background:var(--card);border-radius:14px}
+.label{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.field{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:var(--card);width:100%}
+.step{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--accentText);display:flex;align-items:center;justify-content:center}
+.muted{color:var(--muted)}
+.pill{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app" class="light"></div>
+<script>
+(function () {
+  var S = {
+    screen: 'home', prev: 'home', dark: false,
+    name: '', addr: '', L: 30, W: 20, H: 10, miles: 25, crew: 2, tier: 1, disc: 0,
+    sel: { rescreen: true, repaint: false, hardware: false, wash: false },
+    c: { screenStd: 0.35, screenHd: 0.6, spline: 0.08, paintGal: 65, hwKit: 120, disposal: 75, rateHr: 25, rescreenSqftHr: 80, paintSqftHr: 120, perMile: 0.7, overhead: 10, margin: 30, minJob: 350 },
+    logo: null,
+    co: { name: '', phone: '', email: '', license: '', warranty: '2-year warranty on labor and materials.', terms: '[YOUR DEPOSIT AND PAYMENT TERMS]' },
+    custTier: 1, signer: '', signed: false
+  };
+  var app = document.getElementById('app');
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+
+  var IC = {
+    back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    chev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    check: '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    tick: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6E77" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    moon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+    sliders: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+    image: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+    logo: function (color, size, sw) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64" fill="none" stroke="' + color + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 52V31a18 18 0 0 1 36 0v21"/><path d="M8 52h48"/><path d="M23 34l7 7 12-13"/></svg>'; }
+  };
+
+  function calc(screenCost) {
+    var c = S.c, area = S.L * S.W + 2 * (S.L + S.W) * S.H, foot = S.L * S.W, mat = 0, hrs = 0, extra = 0;
+    if (S.sel.rescreen) { mat += area * 1.1 * screenCost + area * 0.6 * c.spline; hrs += area / (c.rescreenSqftHr || 1); extra += c.disposal; }
+    if (S.sel.repaint) { mat += Math.ceil(area * 0.15 / 250) * c.paintGal; hrs += area / (c.paintSqftHr || 1); }
+    if (S.sel.hardware) { mat += c.hwKit; hrs += 2; }
+    if (S.sel.wash) { hrs += foot / 400 + 1; }
+    var labor = hrs * c.rateHr, days = hrs > 0 ? Math.ceil(hrs / S.crew / 8) : 0, travel = S.miles * 2 * days * c.perMile;
+    var direct = mat + labor + extra + travel, over = direct * c.overhead / 100, cost = direct + over;
+    var m = Math.min(c.margin, 95);
+    var price = cost > 0 ? Math.max(c.minJob, cost / (1 - m / 100)) : 0;
+    return { area: area, mat: mat, hrs: hrs, labor: labor, days: days, travel: travel, extra: extra, over: over, cost: cost, price: price };
+  }
+  function tiers() {
+    var defs = [
+      { name: 'Good', desc: 'Standard screen', screen: S.c.screenStd, k: 1 },
+      { name: 'Better', desc: 'Heavy-duty screen', screen: S.c.screenHd, k: 1 },
+      { name: 'Best', desc: 'Heavy-duty + 5-yr warranty', screen: S.c.screenHd, k: 1.12 }
+    ];
+    return defs.map(function (d) { var r = calc(d.screen); r.price = r.price * d.k; r.name = d.name; r.desc = d.desc; return r; });
+  }
+  function custName() { return S.name.trim() || 'Customer'; }
+  function coName() { return S.co.name.trim() || 'Your Company Name'; }
+  function initials() { if (!S.co.name.trim()) return 'YC'; return S.co.name.trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join(''); }
+  function coContact() { var a = [S.co.phone.trim() || '(000) 000-0000']; if (S.co.license.trim()) a.push('Lic. ' + S.co.license.trim()); return a.join(' · '); }
+  function bar(title, backTo, extra) { return '<div class="bar"><button class="icon-btn" data-go="' + backTo + '" aria-label="Back">' + IC.back + '</button><h1>' + title + '</h1>' + (extra || '') + '</div>'; }
+
+  function home() {
+    var jobs = [['Miller residence', 'Rescreen · Kissimmee', '9:00'], ['Johnson residence', 'Repaint · Clermont', '1:30']];
+    var quotes = [['Garcia', '$2,480', 'Signed', '#E3F4E8', '#1D6B35'], ['Thompson', '$1,960', 'Sent', '#FFF1E2', '#8A4410'], ['Lee', '$3,150', 'Draft', '#ECEFF1', '#3E4C57']];
+    return '<div class="screen">' +
+      '<div style="padding:20px 12px 20px 20px;padding-top:max(20px,env(safe-area-inset-top));background:var(--header);color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+      '<div style="display:flex;flex-direction:column;gap:6px;padding-top:4px">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' + IC.logo('#FFFFFF', 26, 5.5) + '<div style="font-size:17px;letter-spacing:-.01em"><b>Cage</b>Wise</div></div>' +
+      '<div style="font-size:13px;font-weight:500;color:#CDE9EB">Wednesday, Dec 17</div>' +
+      '<h1 style="margin:0;font-size:26px;font-weight:700">Good morning</h1>' +
+      '<div style="font-size:14px;color:#E3F3F4">2 jobs today · 3 quotes waiting</div></div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button data-act="dark" aria-label="' + (S.dark ? 'Light mode' : 'Dark mode') + '" style="width:48px;height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center">' + IC.moon + '</button>' +
+      '<button data-go="costs" aria-label="My costs" style="width:48px;height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center">' + IC.sliders + '</button>' +
+      '</div></div>' +
+      '<div class="scroll" style="padding:20px;display:flex;flex-direction:column;gap:14px">' +
+      '<button data-go="quote" style="min-height:64px;border:0;border-radius:16px;background:#E8833A;color:#1A0E04;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px">' + IC.plus + ' New quote</button>' +
+      '<button class="row-btn" data-go="costs"><div><div style="font-size:15px;font-weight:600">My costs</div><div class="muted" style="font-size:13px">Materials, crew, mileage, margin</div></div>' + IC.chev + '</button>' +
+      '<button class="row-btn" data-go="company"><div><div style="font-size:15px;font-weight:600">My company</div><div class="muted" style="font-size:13px">' + esc(S.co.name.trim() || 'Logo, name, phone, terms') + '</div></div>' + IC.chev + '</button>' +
+      '<div class="label" style="margin-top:6px">Today</div>' +
+      jobs.map(function (j) { return '<div class="card" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:16px;font-weight:600">' + j[0] + '</div><div class="muted" style="font-size:13px">' + j[1] + '</div></div><div style="font-size:14px;font-weight:600;color:var(--accentText)">' + j[2] + '</div></div>'; }).join('') +
+      '<div class="label" style="margin-top:6px">Recent quotes</div>' +
+      quotes.map(function (q) { return '<div class="card" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:16px;font-weight:600">' + q[0] + '</div><div class="muted" style="font-size:13px">' + q[1] + '</div></div><div class="pill" style="background:' + q[3] + ';color:' + q[4] + '">' + q[2] + '</div></div>'; }).join('') +
+      '<div class="muted" style="font-size:12px;text-align:center">Demo data · prototype</div>' +
+      '</div></div>';
+  }
+
+  function costs() {
+    var groups = [
+      ['Materials', [['screenStd', 'Standard screen', '$', '/sq ft'], ['screenHd', 'Heavy-duty screen', '$', '/sq ft'], ['spline', 'Spline', '$', '/ft'], ['paintGal', 'Paint', '$', '/gal'], ['hwKit', 'Hardware kit', '$', 'each']]],
+      ['Crew', [['rateHr', 'Cost per worker', '$', '/hour'], ['rescreenSqftHr', 'Rescreen speed', '', 'sq ft/h'], ['paintSqftHr', 'Paint speed', '', 'sq ft/h']]],
+      ['Travel and extras', [['perMile', 'Cost per mile', '$', '/mile'], ['disposal', 'Old screen disposal', '$', 'job']]],
+      ['Business', [['overhead', 'Overhead', '', '%'], ['margin', 'Profit margin', '', '%'], ['minJob', 'Minimum job', '$', '']]]
+    ];
+    return '<div class="screen">' + bar('My costs', 'home', '<div class="pill" style="background:#FFF1E2;color:#8A4410;margin-right:8px">Sample values</div>') +
+      '<div class="scroll" style="padding:14px 20px 24px;display:flex;flex-direction:column;gap:16px">' +
+      '<div class="muted" style="font-size:14px;line-height:1.45">Set these once. Every quote uses them, so the price covers what the job really costs.</div>' +
+      groups.map(function (g) {
+        return '<div style="display:flex;flex-direction:column;gap:8px"><div class="label">' + g[0] + '</div><div class="card" style="padding:2px 14px">' +
+          g[1].map(function (f) {
+            return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)">' +
+              '<label for="c-' + f[0] + '" style="font-size:15px;color:var(--text2);flex:1">' + f[1] + '</label>' +
+              '<div style="display:flex;align-items:center;gap:6px"><div class="muted" style="font-size:14px">' + f[2] + '</div>' +
+              '<input id="c-' + f[0] + '" data-cost="' + f[0] + '" type="number" inputmode="decimal" step="any" value="' + S.c[f[0]] + '" style="width:76px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;font-weight:600;text-align:right;background:var(--card)">' +
+              '<div class="muted" style="font-size:13px;width:56px;white-space:nowrap">' + f[3] + '</div></div></div>';
+          }).join('') + '</div></div>';
+      }).join('') +
+      '</div><div class="foot"><button class="primary" data-go="home">Save</button></div></div>';
+  }
+
+  function company() {
+    var logoBox = S.logo
+      ? '<img src="' + S.logo + '" alt="Company logo" style="width:80px;height:80px;border-radius:16px;object-fit:contain;background:#fff;border:1px solid var(--line2);flex-shrink:0">'
+      : '<div style="width:80px;height:80px;border-radius:16px;border:2px dashed var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0">' + IC.image + '</div>';
+    var fields = [['name', 'Company name', 'Your Company LLC'], ['phone', 'Phone', '(000) 000-0000'], ['email', 'Email', 'you@company.com'], ['license', 'License number', 'Optional']];
+    return '<div class="screen">' + bar('My company', 'home') +
+      '<div class="scroll" style="padding:16px 20px 24px;display:flex;flex-direction:column;gap:16px">' +
+      '<div class="muted" style="font-size:14px;line-height:1.45">This shows at the top of every quote your customers get.</div>' +
+      '<div class="card" style="border-radius:16px;padding:16px;display:flex;align-items:center;gap:16px">' + logoBox +
+      '<div style="display:flex;flex-direction:column;gap:8px;flex:1"><div style="font-size:15px;font-weight:600">Logo</div>' +
+      '<label class="upload" style="position:relative;height:44px;border-radius:12px;background:#0B6E77;color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer">' + (S.logo ? 'Change logo' : 'Upload logo') +
+      '<input type="file" accept="image/*" data-act="logo" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%"></label></div></div>' +
+      fields.map(function (f) { return '<div style="display:flex;flex-direction:column;gap:6px"><label for="co-' + f[0] + '" style="font-size:14px;font-weight:600">' + f[1] + '</label><input class="field" id="co-' + f[0] + '" data-co="' + f[0] + '" value="' + esc(S.co[f[0]]) + '" placeholder="' + f[2] + '"></div>'; }).join('') +
+      [['warranty', 'Warranty'], ['terms', 'Payment terms']].map(function (f) { return '<div style="display:flex;flex-direction:column;gap:6px"><label for="co-' + f[0] + '" style="font-size:14px;font-weight:600">' + f[1] + '</label><textarea id="co-' + f[0] + '" data-co="' + f[0] + '" rows="3" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4;background:var(--card);resize:none">' + esc(S.co[f[0]]) + '</textarea></div>'; }).join('') +
+      '</div><div class="foot" style="display:flex;gap:10px"><button class="secondary" data-act="preview">Preview quote</button><button class="primary" style="height:54px;font-size:16px" data-go="home">Save</button></div></div>';
+  }
+
+  function quote() {
+    var svc = [['rescreen', 'Rescreen'], ['repaint', 'Repaint'], ['hardware', 'Hardware & doors'], ['wash', 'Pressure wash']];
+    var dims = [['L', 'Length', 'feet', 8, 80, 1], ['W', 'Width', 'feet', 8, 60, 1], ['H', 'Height', 'feet', 7, 20, 1], ['miles', 'Distance', 'miles from base, one way', 0, 120, 5], ['crew', 'Crew', 'people on the job', 1, 6, 1]];
+    var t = tiers(), cur = t[S.tier];
+    return '<div class="screen">' + bar('New quote', 'home') +
+      '<div class="scroll" style="padding:16px 20px 20px;display:flex;flex-direction:column;gap:18px">' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><label for="cust" style="font-size:14px;font-weight:600">Customer</label>' +
+      '<input class="field" id="cust" data-q="name" value="' + esc(S.name) + '" placeholder="Name">' +
+      '<input class="field" aria-label="Address" data-q="addr" value="' + esc(S.addr) + '" placeholder="Address"></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:14px;font-weight:600">Services</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+      svc.map(function (s) { var on = S.sel[s[0]]; return '<button data-svc="' + s[0] + '" aria-pressed="' + on + '" style="min-height:52px;border-radius:12px;border:2px solid ' + (on ? '#0B6E77' : 'var(--line)') + ';background:' + (on ? '#0B6E77' : 'var(--card)') + ';color:' + (on ? '#fff' : 'var(--text)') + ';font-size:15px;font-weight:600;padding:8px 10px">' + esc(s[1]) + '</button>'; }).join('') +
+      '</div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:14px;font-weight:600">Job details</div><div class="card" style="padding:4px 14px">' +
+      dims.map(function (d) { return '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0"><div><div style="font-size:16px;color:var(--text2)">' + d[1] + '</div><div class="muted" style="font-size:12px">' + d[2] + '</div></div><div style="display:flex;align-items:center;gap:8px"><button class="step" data-dim="' + d[0] + '" data-d="-' + d[5] + '" data-min="' + d[3] + '" data-max="' + d[4] + '" aria-label="Decrease">' + IC.minus + '</button><div style="width:44px;text-align:center;font-size:19px;font-weight:700">' + S[d[0]] + '</div><button class="step" data-dim="' + d[0] + '" data-d="' + d[5] + '" data-min="' + d[3] + '" data-max="' + d[4] + '" aria-label="Increase">' + IC.plus + '</button></div></div>'; }).join('') +
+      '</div><div class="muted" style="font-size:13px">Screen area ' + cur.area.toLocaleString('en-US') + ' sq ft · about ' + Math.round(cur.hrs) + ' work hours, ' + cur.days + (cur.days === 1 ? ' day' : ' days') + '</div></div>' +
+      '</div><div class="foot" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div class="muted" style="font-size:13px">Recommended price</div><div style="font-size:26px;font-weight:700">' + money(t[1].price) + '</div></div><button class="primary" style="width:auto;padding:0 22px" data-go="review">Review</button></div></div>';
+  }
+
+  function review() {
+    var t = tiers(), cur = t[S.tier], c = S.c;
+    var final = Math.max(0, cur.price - S.disc), profit = final - cur.cost, pct = final > 0 ? Math.round(profit / final * 100) : 0, low = pct < 20;
+    var bd = [
+      ['Materials', 'screen, spline, paint, parts +10% waste', cur.mat],
+      ['Labor', Math.round(cur.hrs) + ' h × $' + c.rateHr + ', crew of ' + S.crew, cur.labor],
+      ['Travel', S.miles + ' mi × 2 × ' + cur.days + (cur.days === 1 ? ' day' : ' days'), cur.travel],
+      ['Extras', 'disposal', cur.extra],
+      ['Overhead', c.overhead + '% insurance, truck, phone', cur.over]
+    ];
+    return '<div class="screen">' +
+      '<div class="bar"><button class="icon-btn" data-go="quote" aria-label="Back">' + IC.back + '</button><div style="flex:1"><h1 style="margin:0;font-size:20px;font-weight:700">Review quote</h1><div class="muted" style="font-size:13px">' + esc(custName()) + ' · ' + S.L + ' × ' + S.W + ' × ' + S.H + ' ft</div></div></div>' +
+      '<div class="scroll" style="padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px">' +
+      '<div style="font-size:14px;font-weight:600">Options for the customer</div>' +
+      t.map(function (x, i) { var on = i === S.tier; return '<button data-tier="' + i + '" aria-pressed="' + on + '" style="border-radius:14px;border:2px solid ' + (on ? '#0B6E77' : 'var(--line)') + ';background:' + (on ? 'var(--soft)' : 'var(--card)') + ';padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;color:var(--text)"><div><div style="font-size:16px;font-weight:700">' + x.name + '</div><div class="muted" style="font-size:13px">' + x.desc + '</div></div><div style="font-size:19px;font-weight:700">' + money(x.price) + '</div></button>'; }).join('') +
+      '<div class="card" style="border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:9px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:14px;font-weight:600">Your numbers</div><div class="muted" style="font-size:12px">Only you see this</div></div>' +
+      bd.map(function (b) { return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><div><div style="color:var(--text2)">' + b[0] + '</div><div class="muted" style="font-size:12px">' + b[1] + '</div></div><div style="font-weight:600">' + money(b[2]) + '</div></div>'; }).join('') +
+      '<div style="height:1px;background:var(--line2)"></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:600"><div>Total cost</div><div>' + money(cur.cost) + '</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:14px;color:var(--text2)">Discount</div><div style="display:flex;align-items:center;gap:8px"><button class="step" data-disc="-50" aria-label="Less discount">' + IC.minus + '</button><div style="width:60px;text-align:center;font-size:16px;font-weight:700">-' + money(S.disc) + '</div><button class="step" data-disc="50" aria-label="More discount">' + IC.plus + '</button></div></div>' +
+      '<div style="border-radius:12px;padding:12px;background:' + (low ? '#FDE8E8' : '#E3F4E8') + ';color:' + (low ? '#9B1C1C' : '#1D6B35') + '"><div style="font-size:16px;font-weight:700">You make ' + money(profit) + ' (' + pct + '%)</div><div style="font-size:13px">' + (low ? 'Margin too low. Check the discount or your costs.' : 'Healthy margin for this job.') + '</div></div>' +
+      '</div></div>' +
+      '<div class="foot" style="display:flex;flex-direction:column;gap:8px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline"><div class="muted" style="font-size:14px">Customer pays · ' + cur.name + '</div><div style="font-size:24px;font-weight:700;color:var(--accentText)">' + money(final) + '</div></div>' +
+      '<button data-act="preview" style="height:44px;border:0;background:transparent;color:var(--accentText);font-size:15px;font-weight:600">Preview what the customer sees</button>' +
+      '<button class="primary" style="height:54px" data-go="sent">Send all 3 options by text</button></div></div>';
+  }
+
+  function preview() {
+    var t = tiers();
+    var logo = S.logo
+      ? '<img src="' + S.logo + '" alt="Company logo" style="width:60px;height:60px;border-radius:12px;object-fit:contain;flex-shrink:0">'
+      : '<div style="width:60px;height:60px;border-radius:12px;background:#0B6E77;color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">' + esc(initials()) + '</div>';
+    var included = [];
+    if (S.sel.rescreen) included.push('Remove and replace every screen panel', 'New spline on all panels', 'Haul away the old screen');
+    if (S.sel.repaint) included.push('Clean, prep and repaint the frame');
+    if (S.sel.hardware) included.push('New hardware and door parts');
+    if (S.sel.wash) included.push('Pressure wash the pool deck');
+    included.push('Full cleanup when we finish');
+    var pick = t[S.custTier], ready = S.signer.trim().length > 2;
+    var body;
+    if (S.signed) {
+      body = '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center">' +
+        '<div style="width:84px;height:84px;border-radius:50%;background:#E3F4E8;color:#1D6B35;display:flex;align-items:center;justify-content:center">' + IC.check + '</div>' +
+        '<h2 style="margin:0;font-size:26px;font-weight:700">Thank you, ' + esc(S.signer.trim().split(' ')[0] || 'there') + '!</h2>' +
+        '<div style="font-size:16px;color:#2A3A48;line-height:1.5">You accepted the ' + pick.name + ' option for ' + money(pick.price) + '.</div>' +
+        '<div style="font-size:14px;color:#4A5A68;line-height:1.5">' + esc(coName()) + ' will text you to schedule your job.</div>' +
+        '<button data-act="unsign" style="margin-top:8px;height:48px;padding:0 20px;border:2px solid #0B6E77;border-radius:14px;background:#fff;color:#0B6E77;font-size:15px;font-weight:600">See quote again</button></div>';
+    } else {
+      body = '<div class="scroll" style="padding:16px 20px;display:flex;flex-direction:column;gap:12px">' +
+        '<div style="font-size:12px;font-weight:600;color:#0B6E77;text-transform:uppercase;letter-spacing:.04em">Quote · Dec 17, 2026</div>' +
+        '<div style="font-size:21px;font-weight:700;line-height:1.25">Pool cage work for ' + esc(custName()) + '</div>' +
+        '<div style="font-size:14px;color:#4A5A68">' + esc(S.addr.trim() || 'Customer address') + ' · ' + S.L + ' × ' + S.W + ' × ' + S.H + ' ft cage</div>' +
+        '<div style="font-size:15px;font-weight:600">Choose your option</div>' +
+        t.map(function (x, i) { var on = i === S.custTier; return '<button data-ctier="' + i + '" aria-pressed="' + on + '" style="border-radius:14px;border:2px solid ' + (on ? '#0B6E77' : '#C9D3D8') + ';background:' + (on ? '#E6F1F2' : '#fff') + ';padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;color:#0F1E2E"><div><div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px;font-weight:700">' + x.name + '</span>' + (i === 1 ? '<span class="pill" style="background:#E8833A;color:#1A0E04;font-size:11px;padding:3px 8px">Most popular</span>' : '') + '</div><div style="font-size:13px;color:#4A5A68">' + x.desc + '</div></div><div style="font-size:18px;font-weight:700">' + money(x.price) + '</div></button>'; }).join('') +
+        '<div style="background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><div style="font-size:15px;font-weight:600">What\'s included</div>' +
+        included.map(function (s) { return '<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#2A3A48;line-height:1.4">' + IC.tick + '<div>' + esc(s) + '</div></div>'; }).join('') + '</div>' +
+        '<div style="background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px"><div style="font-size:14px;font-weight:600">Warranty</div><div style="font-size:14px;color:#2A3A48;line-height:1.45">' + esc(S.co.warranty) + '</div><div style="font-size:14px;font-weight:600;margin-top:6px">Payment terms</div><div style="font-size:14px;color:#2A3A48;line-height:1.45">' + esc(S.co.terms) + '</div></div>' +
+        '<label for="sign" style="font-size:15px;font-weight:600">Type your full name to sign</label>' +
+        '<input id="sign" class="field" data-act="signer" value="' + esc(S.signer) + '" placeholder="Full name" style="height:52px;font-size:18px;font-style:italic;background:#fff;color:#0F1E2E;border-color:#C9D3D8">' +
+        '<button data-act="sign" style="height:56px;border:0;border-radius:14px;background:' + (ready ? '#0B6E77' : '#7A8A95') + ';color:#fff;font-size:17px;font-weight:700">' + (ready ? 'Accept ' + pick.name + ' · ' + money(pick.price) : 'Sign above to accept') + '</button>' +
+        '</div>';
+    }
+    return '<div class="screen" style="background:#F4F7F8;color:#0F1E2E">' +
+      '<div style="padding:8px 12px;background:#0F1E2E;color:#fff;display:flex;align-items:center;gap:8px"><button class="icon-btn" style="color:#fff" data-act="back" aria-label="Back">' + IC.back + '</button><div style="font-size:15px;font-weight:600">What your customer sees</div></div>' +
+      '<div style="background:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #E1E7EA">' + logo +
+      '<div style="min-width:0"><div style="font-size:17px;font-weight:700">' + esc(coName()) + '</div><div style="font-size:13px;color:#4A5A68">' + esc(coContact()) + '</div></div></div>' +
+      body +
+      '<div style="padding:8px 0 12px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;color:#4A5A68">' + IC.logo('#0B6E77', 14, 6) + ' Powered by <b style="color:#0F1E2E">CageWise</b></div></div>';
+  }
+
+  function sent() {
+    var t = tiers();
+    return '<div class="screen" style="align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;background:var(--card)">' +
+      '<div style="width:84px;height:84px;border-radius:50%;background:var(--soft);color:var(--accentText);display:flex;align-items:center;justify-content:center">' + IC.check + '</div>' +
+      '<h1 style="margin:0;font-size:26px;font-weight:700">Quote sent</h1>' +
+      '<div style="font-size:16px;color:var(--text2);line-height:1.5">Sent to ' + esc(custName()) + ' · 3 options from ' + money(t[0].price) + '</div>' +
+      '<div class="muted" style="font-size:14px">They pick an option and sign on their phone. You get a notification.</div>' +
+      '<button class="primary" style="margin-top:12px" data-act="reset">Back to home</button></div>';
+  }
+
+  var views = { home: home, costs: costs, company: company, quote: quote, review: review, preview: preview, sent: sent };
+  function render() {
+    app.className = S.dark ? 'dark' : 'light';
+    document.body.style.setProperty('--bg', S.dark ? '#0D161C' : '#F4F7F8');
+    app.innerHTML = views[S.screen]();
+  }
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var d = b.dataset;
+    if (d.go) { S.screen = d.go; render(); app.querySelector('.scroll') && (app.querySelector('.scroll').scrollTop = 0); return; }
+    if (d.svc) { S.sel[d.svc] = !S.sel[d.svc]; }
+    else if (d.dim) { S[d.dim] = Math.min(+d.max, Math.max(+d.min, S[d.dim] + (+d.d))); }
+    else if (d.tier) { S.tier = +d.tier; S.custTier = +d.tier; }
+    else if (d.ctier) { S.custTier = +d.ctier; }
+    else if (d.disc) { S.disc = Math.max(0, S.disc + (+d.disc)); }
+    else if (d.act === 'dark') { S.dark = !S.dark; }
+    else if (d.act === 'preview') { S.prev = S.screen; S.screen = 'preview'; S.signed = false; S.custTier = S.tier; }
+    else if (d.act === 'back') { S.screen = S.prev; }
+    else if (d.act === 'sign') { if (S.signer.trim().length > 2) S.signed = true; else return; }
+    else if (d.act === 'unsign') { S.signed = false; }
+    else if (d.act === 'reset') { S.screen = 'home'; S.name = ''; S.addr = ''; S.disc = 0; S.tier = 1; }
+    else return;
+    var sc = app.querySelector('.scroll'), top = sc ? sc.scrollTop : 0;
+    render();
+    var sc2 = app.querySelector('.scroll'); if (sc2) sc2.scrollTop = top;
+  });
+
+  app.addEventListener('input', function (e) {
+    var el = e.target, d = el.dataset;
+    if (d.cost) { var v = parseFloat(el.value); S.c[d.cost] = isNaN(v) ? 0 : v; }
+    else if (d.co) { S.co[d.co] = el.value; }
+    else if (d.q) { S[d.q] = el.value; }
+    else if (d.act === 'signer') {
+      S.signer = el.value;
+      var btn = app.querySelector('[data-act="sign"]'), ready = S.signer.trim().length > 2, pick = tiers()[S.custTier];
+      if (btn) { btn.style.background = ready ? '#0B6E77' : '#7A8A95'; btn.textContent = ready ? 'Accept ' + pick.name + ' · ' + money(pick.price) : 'Sign above to accept'; }
+    }
+  });
+
+  app.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.act === 'logo' && el.files && el.files[0]) {
+      var r = new FileReader();
+      r.onload = function () { S.logo = r.result; render(); };
+      r.readAsDataURL(el.files[0]);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
